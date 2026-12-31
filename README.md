@@ -2,6 +2,8 @@
 
 ![The first screen: the name in solid 3D letters beside a large paper kite over the Margalla Hills](public/og.jpg)
 
+**Live: https://kite-portfolio-ten.vercel.app/**
+
 A 3D kite-flying portfolio. React, Vite, React Three Fiber, GSAP and Lenis.
 
     npm install
