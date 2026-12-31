@@ -15,4 +15,4 @@ const inlineCss = {
     html.source = String(html.source).replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${String(css.source).replaceAll('../', './')}</style>`); delete bundle[css.fileName];
   } }
 };
-export default defineConfig({ plugins: [react(), preload3D, inlineCss], base: './', build: { sourcemap: true, chunkSizeWarningLimit: 1200 } });
+export default defineConfig({ plugins: [react(), preload3D, inlineCss], base: './', build: { chunkSizeWarningLimit: 1200 } });
