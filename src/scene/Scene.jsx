@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
@@ -12,6 +12,10 @@ import { skyFrag, skyVert } from './shaders';
 import { D, KITES, S, game, projectZ, setActive, setCut, sway } from './store';
 
 const { clamp, lerp, smoothstep, damp } = THREE.MathUtils;
+// Prints a screenshot on a kite once it has loaded; until then it is just a kite.
+const loader = new THREE.TextureLoader();
+const paint = (kite, id) => loader.load(`./shots/${id}.webp`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; kite.cloth.uniforms.uShot.value = t; kite.cloth.uniforms.uHasShot.value = 1; });
+
 function Sky() {
   const mat = useRef();
   const uniforms = useMemo(() => ({ uT: shared.uT, uTod: shared.uTod, uAspect: { value: 1 }, uX: { value: 0 }, uZ: { value: 0 }, uTilt: { value: 0 } }), []);
@@ -72,8 +76,9 @@ function Name({ onReady }) {
 }
 
 // A project: a kite far away, a flat screenshot up close.
-function Projects({ textures }) {
-  const kites = useMemo(() => PROJECTS.map((p, i) => makeKite({ colors: p.kite, pattern: p.pattern, size: 2.1, shot: textures[i] })), [textures]);
+function Projects() {
+  const kites = useMemo(() => PROJECTS.map((p, i) => makeKite({ colors: p.kite, pattern: p.pattern, size: 2.1 })), []);
+  useEffect(() => { PROJECTS.forEach((p, i) => paint(kites[i], p.id)); }, [kites]);
   useFrame(({ size, clock }) => {
     const a = size.width / size.height, H = 2 * D * TAN, W = H * a, tall = a < 0.9, t = clock.elapsedTime;
     kites.forEach((k, i) => {
@@ -107,11 +112,7 @@ function Storm() {
   }, []);
   const seeds = useMemo(() => Array.from({ length: 420 }, () => [Math.random(), Math.random(), Math.random(), Math.random()]), []);
   const st = useRef({ f: 0, v: 0 }), o = useMemo(() => new THREE.Object3D(), []);
-  useEffect(() => {
-    let live = true; const loader = new THREE.TextureLoader();
-    MORE.forEach((p, i) => loader.load(`./shots/${p.id}.webp`, t => { if (!live) return; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; kites[i].cloth.uniforms.uShot.value = t; kites[i].cloth.uniforms.uHasShot.value = 1; }));
-    return () => { live = false; };
-  }, [kites]);
+  useEffect(() => { MORE.forEach((p, i) => paint(kites[i], p.id)); }, [kites]);
   useFrame(({ size, clock }, dt) => {
     dt = Math.min(dt, 0.05);
     const dz = S.z - S.stormZ, on = dz < 60 && dz > -34; bits.visible = on; kites.forEach(k => (k.group.visible = on)); if (!on) return;
@@ -259,10 +260,23 @@ function Rig() {
 
 function Ending() { const width = useThree(s => Math.round(s.size.width)); return <><Tools width={width} /><About width={width} /></>; }
 
-export default function Scene({ textures, onReady }) {
+// The opening goes first. Later sections are built one at a time once it has settled, or at once if you start scrolling.
+const LATER = [Projects, Storm, Ending];
+function Later() {
+  const [n, setN] = useState(0), { gl, scene, camera } = useThree();
+  useEffect(() => {
+    if (n === LATER.length) { gl.compileAsync(scene, camera).catch(() => {}); return; }
+    const next = () => setN(k => (k === n ? n + 1 : k)), hurry = scrollY > 40, id = setTimeout(next, hurry ? 0 : n ? 250 : 1900);
+    addEventListener('scroll', next, { once: true, passive: true });
+    return () => { clearTimeout(id); removeEventListener('scroll', next); };
+  }, [n, gl, scene, camera]);
+  return LATER.slice(0, n).map((Part, i) => <Part key={i} />);
+}
+
+export default function Scene({ onReady }) {
   return (
     <Canvas flat dpr={[1, 1.75]} camera={{ fov: 45, near: 0.1, far: 400, position: [0, 0, 14] }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
-      <Rig /><Sky /><Drifters /><Name onReady={onReady} /><Projects textures={textures} /><Storm /><Ending /><Fight />
+      <Rig /><Sky /><Drifters /><Name onReady={onReady} /><Later /><Fight />
     </Canvas>
   );
 }

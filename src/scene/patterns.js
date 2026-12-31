@@ -15,7 +15,14 @@ const shapes = {
 };
 export const PATTERNS = Object.keys(shapes);
 
-export function kiteTexture(name, colors, urdu, year) {
+const painted = new Map(); // identical kites share one texture
+export function kiteTexture(...args) {
+  const key = JSON.stringify(args);
+  if (!painted.has(key)) painted.set(key, paintKite(...args));
+  return painted.get(key);
+}
+
+function paintKite(name, colors, urdu, year) {
   const el = document.createElement('canvas'); el.width = el.height = 512;
   const c = el.getContext('2d'); c.base = colors[0];
   c.fillStyle = colors[0]; c.fillRect(0, 0, 512, 512);

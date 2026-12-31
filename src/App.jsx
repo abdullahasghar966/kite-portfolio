@@ -9,12 +9,13 @@ import { EMAIL, GITHUB, LINKEDIN, MORE, NOW, PROJECTS, TOOLS } from './content';
 import { KITES, S, game, getActive, getCut, measure, sample, subscribe } from './scene/store';
 
 gsap.registerPlugin(ScrollTrigger);
-const Scene = lazy(() => import('./scene/Scene'));
+const hasWebGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
+const scene = hasWebGL ? import('./scene/Scene') : null; // starts now, not when React gets to it
+const Scene = lazy(() => scene);
 const out = { target: '_blank', rel: 'noreferrer' };
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 S.reduced = reduced;
-const hasWebGL = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } })();
 
 class Guard extends Component {
   state = { failed: false };
@@ -23,14 +24,8 @@ class Guard extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-// Screenshots and fonts the canvas needs before its first frame.
-async function loadAssets() {
-  const { TextureLoader, SRGBColorSpace } = await import('three');
-  const loader = new TextureLoader();
-  const shots = PROJECTS.map(p => loader.loadAsync(`./shots/${p.id}.webp`).then(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; }));
-  await Promise.all([['600 84px "Noto Nastaliq Urdu"', '\u0639'], ['400 40px Lalezar'], ['400 20px "Instrument Sans"'], ['600 20px "Instrument Sans"']].map(f => document.fonts.load(...f))).catch(() => {});
-  return Promise.all(shots);
-}
+// The kites have words painted on them, so their fonts must be in before the first frame. Screenshots follow later.
+const fonts = Promise.all([['600 84px "Noto Nastaliq Urdu"', '\u0639'], ['400 40px Lalezar'], ['400 20px "Instrument Sans"'], ['600 20px "Instrument Sans"']].map(f => document.fonts.load(...f))).catch(() => {});
 
 function useWorld(on3D) {
   useEffect(() => {
@@ -105,17 +100,24 @@ function Score() {
 }
 
 export default function App() {
-  const [textures, setTextures] = useState(null);
+  const [painted, setPainted] = useState(false);
   const [mode, setMode] = useState(hasWebGL ? 'loading' : 'flat');
   const ready = useCallback(() => setMode('world'), []), flat = useCallback(() => setMode('flat'), []);
-  useEffect(() => { if (hasWebGL) loadAssets().then(setTextures, flat); }, [flat]);
+  useEffect(() => { if (hasWebGL) fonts.then(() => setPainted(true)); }, [flat]);
+  // The first paint is only one screen tall, so the browser can't restore a scroll position or find /#about. Do both here.
+  useEffect(() => {
+    const key = 'scroll', keep = () => sessionStorage.setItem(key, String(scrollY)), back = performance.getEntriesByType('navigation')[0]?.type !== 'navigate', y = Number(sessionStorage.getItem(key));
+    history.scrollRestoration = 'manual';
+    if (back && y) scrollTo(0, y); else if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    addEventListener('pagehide', keep); return () => removeEventListener('pagehide', keep);
+  }, []);
   useWorld(mode);
 
   return (
     <div className={`site ${mode}`}>
       <a className="skip" href="#work">Skip to work</a>
       <div className="stage" aria-hidden="true">
-        {textures && mode !== 'flat' && <Guard onFail={flat}><Suspense fallback={null}><Scene textures={textures} onReady={ready} /></Suspense></Guard>}
+        {painted && mode !== 'flat' && <Guard onFail={flat}><Suspense fallback={null}><Scene onReady={ready} /></Suspense></Guard>}
       </div>
 
       <NavString />

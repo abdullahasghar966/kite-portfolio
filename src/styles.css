@@ -18,7 +18,7 @@ h2 { font-size: clamp(44px, 7vw, 104px); }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 4px; }
 .skip { position: fixed; left: 16px; top: -80px; z-index: 10; background: var(--paper); color: var(--ink); padding: 12px 16px; } .skip:focus { top: 16px; }
 
-.stage { position: fixed; inset: 0; z-index: 0; background: linear-gradient(#2a86ad, #82c3c6 48%, #f3dfae 72%, #16463f 72.2%); }
+.stage { position: fixed; inset: 0; z-index: 0; background: #6fb0bd url('/sky.webp') center / cover; } /* a still of the same sky, until the 3D is ready */
 .stage canvas { opacity: 0; transition: opacity .6s ease; } .site.world .stage canvas { opacity: 1; }
 main { position: relative; z-index: 1; pointer-events: none; }
 main a, main button, main p, main h2, main h3, main dl, main li, .paper { pointer-events: auto; }
@@ -44,8 +44,8 @@ main a, main button, main p, main h2, main h3, main dl, main li, .paper { pointe
 .link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; transition: text-underline-offset .2s var(--ease); } .link:hover { text-underline-offset: 8px; }
 
 .hero { height: 150vh; height: 150svh; position: relative; }
-.hero h1 { position: absolute; left: var(--edge); top: 16svh; font-size: clamp(72px, 17vw, 260px); width: min-content; line-height: .82; }
-.site.world h1, .site.loading h1 { opacity: 0; pointer-events: none; }
+.hero h1 { --fs: min(14.282vw, 33svh, (100svh - 365px) / 1.86); position: absolute; left: 4.5vw; top: calc(min(29svh, 108px + .42 * var(--fs)) - 0.3005 * var(--fs)); width: min-content; font-size: var(--fs); line-height: .93; letter-spacing: .015em; text-shadow: -.012em .012em 0 #c2154f, -.024em .024em 0 #a30f41, -.036em .036em 0 #7d0c33; } /* same size and place as the 3D letters */
+.site.world h1 { opacity: 0; pointer-events: none; transition: opacity .3s ease .15s; }
 .hero-copy { position: absolute; left: var(--edge); bottom: calc(50svh + 40px); max-width: 560px; }
 .lead { font-size: clamp(21px, 2vw, 28px); line-height: 1.25; font-weight: 500; margin-bottom: 8px; text-wrap: balance; }
 
@@ -110,3 +110,4 @@ dl { margin-top: 48px; max-width: 980px; } dl div { display: grid; grid-template
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01ms !important; } }
 @media (max-height: 760px) and (min-width: 821px) { .storm { padding-block: 72px 16px; } .storm h2 { font-size: 44px; margin-bottom: 8px; } .storm li a { min-height: 36px; } .storm .btn { margin-top: 8px; } }
 @media (max-height: 760px) and (min-width: 821px) { .pin { padding-top: 76px; } .tools h2 { font-size: 48px; } }
+@media (max-aspect-ratio: 9/10) { .stage { background-image: url('/sky-tall.webp'); } .hero h1 { --fs: 22.131vw; left: 7vw; top: calc(23svh - 0.3005 * var(--fs)); } }
