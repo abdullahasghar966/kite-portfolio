@@ -51,4 +51,4 @@ export const NOW = [
 
 export const EMAIL = import.meta.env.VITE_CONTACT_EMAIL || '';
 export const GITHUB = 'https://github.com/abdullahasghar966';
-export const LINKEDIN = 'https://linkedin.com/in/abdullah-asghar';
+export const LINKEDIN = 'https://linkedin.com/in/abdullah-asghar6767/';
