@@ -17,7 +17,7 @@ const out = { target: '_blank', rel: 'noreferrer' };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 S.reduced = reduced;
 
-class Guard extends Component {
+export class Guard extends Component {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch() { this.props.onFail(); }
@@ -56,7 +56,7 @@ function Project({ p, i }) {
           <p className="meta">{p.tools}</p>
           <div className="actions">
             <a className="btn" href={p.live} {...out}>{p.action}</a>
-            <a className="link" href={p.code} {...out} aria-label={`Code for ${p.name}`}>Read the code</a>
+            <a className="link" href={p.code} {...out}>Read the code<span className="sr"> for {p.name}</span></a>
           </div>
         </div>
       </div>
@@ -117,7 +117,7 @@ export default function App() {
     <div className={`site ${mode}`}>
       <a className="skip" href="#work">Skip to work</a>
       <div className="stage" aria-hidden="true">
-        {painted && mode !== 'flat' && <Guard onFail={flat}><Suspense fallback={null}><Scene onReady={ready} /></Suspense></Guard>}
+        {painted && mode !== 'flat' && <Guard onFail={flat}><Suspense fallback={null}><Scene onReady={ready} onFail={flat} /></Suspense></Guard>}
       </div>
 
       <NavString />
@@ -132,7 +132,7 @@ export default function App() {
           </div>
         </section>
 
-        <section id="work" aria-label="Selected work">{PROJECTS.map((p, i) => <Project key={p.id} p={p} i={i} />)}</section>
+        <section id="work" aria-labelledby="work-title"><h2 id="work-title" className="sr">Selected work</h2>{PROJECTS.map((p, i) => <Project key={p.id} p={p} i={i} />)}</section>
 
         <Storm />
 

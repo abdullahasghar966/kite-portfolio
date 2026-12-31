@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Component, useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot, extend, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
@@ -261,22 +261,38 @@ function Rig() {
 function Ending() { const width = useThree(s => Math.round(s.size.width)); return <><Tools width={width} /><About width={width} /></>; }
 
 // The opening goes first. Later sections are built one at a time once it has settled, or at once if you start scrolling.
-const LATER = [Projects, Storm, Ending];
+const LATER = [Drifters, Projects, Storm, Ending];
 function Later() {
   const [n, setN] = useState(0), { gl, scene, camera } = useThree();
   useEffect(() => {
     if (n === LATER.length) { gl.compileAsync(scene, camera).catch(() => {}); return; }
-    const next = () => setN(k => (k === n ? n + 1 : k)), hurry = scrollY > 40, id = setTimeout(next, hurry ? 0 : n ? 250 : 1900);
+    const next = () => setN(k => (k === n ? n + 1 : k)), hurry = scrollY > 40, id = setTimeout(next, hurry ? 0 : [60, 1700, 250, 250][n]);
     addEventListener('scroll', next, { once: true, passive: true });
     return () => { clearTimeout(id); removeEventListener('scroll', next); };
   }, [n, gl, scene, camera]);
   return LATER.slice(0, n).map((Part, i) => <Part key={i} />);
 }
 
-export default function Scene({ onReady }) {
-  return (
-    <Canvas flat dpr={[1, 1.75]} camera={{ fov: 45, near: 0.1, far: 400, position: [0, 0, 14] }} gl={{ antialias: true, powerPreference: 'high-performance' }}>
-      <Rig /><Sky /><Drifters /><Name onReady={onReady} /><Later /><Fight />
-    </Canvas>
-  );
+// <Canvas> would bundle all of three.js, so the root is made by hand with just these.
+extend({ Group: THREE.Group, Mesh: THREE.Mesh, PlaneGeometry: THREE.PlaneGeometry, ShaderMaterial: THREE.ShaderMaterial, DirectionalLight: THREE.DirectionalLight, HemisphereLight: THREE.HemisphereLight });
+
+class Catch extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFail(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+export default function Scene({ onReady, onFail }) {
+  const canvas = useRef();
+  useEffect(() => {
+    const el = canvas.current, root = createRoot(el); let live = true;
+    const fit = () => root.configure({ flat: true, dpr: [1, 1.75], camera: { fov: 45, near: 0.1, far: 400, position: [0, 0, 14] }, gl: { antialias: true, powerPreference: 'high-performance' }, size: { width: el.parentElement.clientWidth, height: el.parentElement.clientHeight, top: 0, left: 0 } });
+    fit().then(() => {
+      if (live) root.render(<Catch onFail={onFail}><Rig /><Sky /><Name onReady={onReady} /><Later /><Fight /></Catch>);
+    }).catch(onFail);
+    const ro = new ResizeObserver(() => { fit(); }); ro.observe(el.parentElement);
+    return () => { live = false; ro.disconnect(); root.unmount(); };
+  }, [onReady, onFail]);
+  return <canvas ref={canvas} />;
 }

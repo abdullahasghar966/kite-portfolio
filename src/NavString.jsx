@@ -14,11 +14,11 @@ export default function NavString() {
     const y = new Float32Array(N), v = new Float32Array(N), load = new Float32Array(N);
     const swing = LINKS.map((_, i) => ({ a: 0.5 - i * 0.2, va: 0, p: 0, vp: 0 }));
     const m = { x: -1, y: -1, vx: 0, vy: 0, t: 0 };
-    let width = 0, x0 = 0, step = 1, spots = [], tops = [], lastY = scrollY, gust = 0, now = '', prog = 0, acc = 0;
+    let width = 0, x0 = 0, step = 1, spots = [], tops = [], lastY = scrollY, gust = 0, now = '', prog = 0, acc = 0, half = 0, max = 0;
 
     const layout = () => {
       width = innerWidth; x0 = root.current.querySelector('.home').offsetLeft + 26; step = (width + 12 - x0) / (N - 1);
-      load.fill(0); spots = flags.current.map(f => f.offsetParent.offsetLeft + f.offsetLeft + f.offsetWidth / 2);
+      load.fill(0); half = flags.current[0].offsetWidth / 2; max = document.documentElement.scrollHeight - innerHeight; spots = flags.current.map(f => f.offsetParent.offsetLeft + f.offsetLeft + f.offsetWidth / 2);
       for (const x of spots) load[Math.round((x - x0) / step)] = 0.16;
       tops = LINKS.map(([id]) => document.getElementById(id).getBoundingClientRect().top + scrollY);
     };
@@ -31,12 +31,12 @@ export default function NavString() {
       let d = `M${x0} ${20 + y[0]}`; for (let i = 1; i < N; i++) d += `L${(x0 + i * step).toFixed(1)} ${(20 + y[i]).toFixed(2)}`;
       path.current.setAttribute('d', d);
       flags.current.forEach((f, i) => { const s = swing[i]; f.style.transform = `translate3d(0,${(20 + at(spots[i])).toFixed(2)}px,0) rotateZ(${s.a.toFixed(3)}rad) rotateX(${s.p.toFixed(3)}rad)`; });
-      const end = (spots[0] ?? width) - flags.current[0].offsetWidth / 2 - 22, rx = x0 + 42 + (end - x0 - 42) * prog;
+      const end = (spots[0] ?? width) - half - 22, rx = x0 + 42 + (end - x0 - 42) * prog;
       const slope = (at(rx + 14) - at(rx - 14)) / 28;
       runner.current.style.transform = `translate3d(${rx.toFixed(1)}px,${(20 + at(rx)).toFixed(2)}px,0) rotate(${(slope + gust * 0.5).toFixed(3)}rad)`;
     };
     const tick = (_, ms) => {
-      const sy = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+      const sy = scrollY;
       gust += ((sy - lastY) / Math.max(ms, 1) * 0.12 - gust) * 0.12; gust = Math.max(-1, Math.min(1, gust)); lastY = sy; prog = max > 0 ? Math.min(1, sy / max) : 0;
       const i = tops.findLastIndex(t => sy >= t - innerHeight * 0.4), id = i < 0 ? '' : LINKS[i][0]; if (id !== now) setHere((now = id));
       if (!S.reduced) for (acc = Math.min(acc + ms, 50); acc > 8; acc -= 8) {
