@@ -50,8 +50,8 @@ function Name({ onReady }) {
     const t = clock.elapsedTime, a = size.width / size.height, H = 28 * TAN, W = H * a, tall = a < 0.9;
     root.current.visible = S.z > -6;
     if (!root.current.visible) return;
-    const wide = letters[0].total, scale = tall ? (W * 0.86) / wide : Math.min((W * 0.555) / wide, H * 0.33);
-    const left = tall ? -W * 0.43 : -W / 2 + W * 0.045, top = tall ? H * 0.27 : H * 0.21;
+    const wide = letters[0].total, scale = tall ? (W * 0.86) / wide : Math.min((W * 0.555) / wide, H * 0.33, (((size.height - 365) / size.height) * H) / 1.86); // leave room for the bar above and the copy below
+    const left = tall ? -W * 0.43 : -W / 2 + W * 0.045, top = tall ? H * 0.27 : Math.max(H * 0.21, H / 2 - (108 / size.height) * H - 0.42 * scale);
     const out = clamp((13.4 - S.z) / 12, 0, 1.4);
     const hx = S.px * W / 2, hy = S.py * H / 2;
     for (const l of letters) {
